@@ -1,3 +1,21 @@
+# local build output
 /bin/
 *.exe
+
+# local rules baseline: nothing under mdfiles/ is published
 /mdfiles/
+/mdfiles/**
+/mdfiles/AGENTS.md
+/mdfiles/CLAUDE.md
+/mdfiles/INDEX.md
+/mdfiles/api-design-rules/
+/mdfiles/database/
+/mdfiles/designs/
+/mdfiles/designs/examples/
+/mdfiles/folder-structure/
+/mdfiles/observability/
+/mdfiles/project-planning/
+/mdfiles/rules/
+
+# root rules file derived from mdfiles
+/AGENTS.md

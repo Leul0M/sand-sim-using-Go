@@ -129,7 +129,7 @@ sand/
 ├── bin/                   # local build output (gitignored)
 ├── mdfiles/               # rules baseline kept untouched (gitignored)
 ├── go.mod                 # module sand, Go 1.27.1, no requirements
-├── .gitignore             # /bin/, *.exe, /mdfiles/
+├── .gitignore             # /bin/, *.exe, /mdfiles/, /AGENTS.md
 ├── AGENTS.md              # repo-specific rules for coding agents
 └── README.md
 ```

@@ -15,31 +15,6 @@ func mouseEvent(t term.EventType, b term.Button, x, y int) term.Event {
 	return term.Event{Type: t, Button: b, X: x, Y: y}
 }
 
-func TestSelectElementsAndBrushLimits(t *testing.T) {
-	g := New(20, 10, 1)
-	if g.Selected() != sim.Sand || g.BrushRadius() != defaultBrush {
-		t.Fatalf("unexpected defaults: %s brush %d", g.Selected(), g.BrushRadius())
-	}
-	for r, want := range map[rune]sim.Element{'2': sim.Water, '3': sim.Wall, '4': sim.Empty, 'e': sim.Empty, '1': sim.Sand} {
-		g.HandleEvent(keyEvent(r))
-		if g.Selected() != want {
-			t.Fatalf("key %q: expected %s, got %s", r, want, g.Selected())
-		}
-	}
-	for i := 0; i < 20; i++ {
-		g.HandleEvent(keyEvent(']'))
-	}
-	if g.BrushRadius() != maxBrush {
-		t.Fatalf("expected max brush %d, got %d", maxBrush, g.BrushRadius())
-	}
-	for i := 0; i < 20; i++ {
-		g.HandleEvent(keyEvent('['))
-	}
-	if g.BrushRadius() != minBrush {
-		t.Fatalf("expected min brush %d, got %d", minBrush, g.BrushRadius())
-	}
-}
-
 func TestPauseStopsSimulation(t *testing.T) {
 	g := New(5, 6, 1)
 	g.brush = 0

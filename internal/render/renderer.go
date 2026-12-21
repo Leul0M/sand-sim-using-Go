@@ -12,7 +12,7 @@ type Renderer struct {
 	w, h         int
 	full         bool
 	prevW, prevH int
-	prev         []sim.Element
+	prev         []rgb
 	prevToolbar  []byte
 	out, tb      []byte
 }
@@ -43,7 +43,7 @@ func (r *Renderer) Frame(g *sim.Grid, ui UIState) []byte {
 	out := r.out[:0]
 	if full {
 		out = append(out, "\x1b[2J"...)
-		r.prev = make([]sim.Element, cw*ch)
+		r.prev = make([]rgb, cw*ch)
 		r.prevW, r.prevH = cw, ch
 	}
 	tb := r.toolbar(ui)
@@ -56,9 +56,9 @@ func (r *Renderer) Frame(g *sim.Grid, ui UIState) []byte {
 		run, hasLast := false, false
 		var last rgb
 		for x := 0; x < cw; x++ {
-			e := g.At(x, y)
+			c := displayColor(g.At(x, y), x, y, ui)
 			pi := y*cw + x
-			if !full && r.prev[pi] == e {
+			if !full && r.prev[pi] == c {
 				run = false
 				continue
 			}
@@ -66,13 +66,12 @@ func (r *Renderer) Frame(g *sim.Grid, ui UIState) []byte {
 				out = appendCursor(out, y+2, x+1)
 				run, hasLast = true, false
 			}
-			c := cellColor(e, x, y)
 			if !hasLast || c != last {
 				out = appendBg(out, c)
 				last, hasLast = c, true
 			}
 			out = append(out, ' ')
-			r.prev[pi] = e
+			r.prev[pi] = c
 		}
 	}
 	r.full = false
@@ -85,11 +84,38 @@ func (r *Renderer) Frame(g *sim.Grid, ui UIState) []byte {
 	return out
 }
 
+// displayColor returns the color a cell is drawn with, including the brush
+// outline overlay when the cursor is visible.
+func displayColor(e sim.Element, x, y int, ui UIState) rgb {
+	c := cellColor(e, x, y)
+	if brushOutline(ui, x, y) {
+		return outlineColor(c)
+	}
+	return c
+}
+
+func brushOutline(ui UIState, x, y int) bool {
+	if !ui.ShowCursor {
+		return false
+	}
+	dx, dy := x-ui.CursorX, y-ui.CursorY
+	r := ui.BrushRadius
+	if dx*dx+dy*dy > r*r {
+		return false
+	}
+	return outsideCircle(dx-1, dy, r) || outsideCircle(dx+1, dy, r) ||
+		outsideCircle(dx, dy-1, r) || outsideCircle(dx, dy+1, r)
+}
+
+func outsideCircle(dx, dy, r int) bool {
+	return dx*dx+dy*dy > r*r
+}
+
 func appendCursor(buf []byte, row, col int) []byte {
 	buf = append(buf, "\x1b["...)
-	buf = strconv.AppendInt(buf, int64(row), 10)
+	buf = append(buf, strconv.Itoa(row)...)
 	buf = append(buf, ';')
-	buf = strconv.AppendInt(buf, int64(col), 10)
+	buf = append(buf, strconv.Itoa(col)...)
 	return append(buf, 'H')
 }
 

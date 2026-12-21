@@ -14,14 +14,16 @@ const (
 
 // Game owns the world plus the interactive tools that edit it.
 type Game struct {
-	grid       *sim.Grid
-	selected   sim.Element
-	brush      int
-	paused     bool
-	dragging   bool
-	dragButton term.Button
-	lastX      int
-	lastY      int
+	grid          *sim.Grid
+	selected      sim.Element
+	brush         int
+	paused        bool
+	dragging      bool
+	dragButton    term.Button
+	lastX, lastY  int
+	cursorX       int
+	cursorY       int
+	cursorVisible bool
 }
 
 // New creates a game with an empty world of w by h canvas cells.
@@ -38,6 +40,12 @@ func (g *Game) Selected() sim.Element { return g.selected }
 func (g *Game) BrushRadius() int      { return g.brush }
 func (g *Game) Paused() bool          { return g.paused }
 
+// Cursor reports the brush position in canvas cells and whether it is inside
+// the canvas. Row 0 of the terminal is the toolbar.
+func (g *Game) Cursor() (x, y int, visible bool) {
+	return g.cursorX, g.cursorY, g.cursorVisible
+}
+
 // Step advances the simulation unless the game is paused.
 func (g *Game) Step() {
 	if g.paused {
@@ -49,6 +57,9 @@ func (g *Game) Step() {
 // Resize keeps the world content attached to the bottom-left corner.
 func (g *Game) Resize(w, h int) {
 	g.grid.Resize(w, h)
+	if g.cursorVisible && (g.cursorX >= g.grid.W || g.cursorY >= g.grid.H) {
+		g.cursorVisible = false
+	}
 }
 
 // HandleEvent applies a key or mouse event and reports whether the app should quit.
@@ -57,10 +68,14 @@ func (g *Game) HandleEvent(ev term.Event) bool {
 	case term.EventKey:
 		return g.handleKey(ev.Rune)
 	case term.EventMouseDown:
+		g.trackCursor(ev.X, ev.Y)
 		g.handleMouseDown(ev)
 	case term.EventMouseDrag:
 		g.handleMouseDrag(ev)
+	case term.EventMouseMove:
+		g.trackCursor(ev.X, ev.Y)
 	case term.EventMouseUp:
+		g.trackCursor(ev.X, ev.Y)
 		if ev.Button == g.dragButton {
 			g.dragging = false
 		}
@@ -78,18 +93,34 @@ func (g *Game) handleKey(r rune) bool {
 		g.selected = sim.Wall
 	case '4', 'e', 'E':
 		g.selected = sim.Empty
+	case '5':
+		g.selected = sim.Fire
+	case '6':
+		g.selected = sim.Gas
+	case '7':
+		g.selected = sim.Gunpowder
+	case '8':
+		g.selected = sim.Acid
 	case ' ', 'p', 'P':
 		g.paused = !g.paused
 	case 'c', 'C':
 		g.grid.Clear()
-	case '[':
+	case '-', '_':
 		g.brush = max(minBrush, g.brush-1)
-	case ']':
+	case '+', '=':
 		g.brush = min(maxBrush, g.brush+1)
 	case 'q', 'Q', ctrlC:
 		return true
 	}
 	return false
+}
+
+func (g *Game) trackCursor(x, y int) {
+	if x < 0 || x >= g.grid.W || y < 1 || y > g.grid.H {
+		g.cursorVisible = false
+		return
+	}
+	g.cursorX, g.cursorY, g.cursorVisible = x, y-1, true
 }
 
 func (g *Game) handleMouseDown(ev term.Event) {
@@ -117,6 +148,7 @@ func (g *Game) handleMouseDrag(ev term.Event) {
 	}
 	x := clamp(ev.X, 0, g.grid.W-1)
 	y := clamp(ev.Y-1, 0, g.grid.H-1)
+	g.cursorX, g.cursorY, g.cursorVisible = x, y, true
 	g.paintLine(g.lastX, g.lastY, x, y, el)
 	g.lastX, g.lastY = x, y
 }
@@ -137,64 +169,4 @@ func (g *Game) canvasPos(x, y int) (int, int, bool) {
 		return 0, 0, false
 	}
 	return x, y - 1, true
-}
-
-func (g *Game) paintLine(x0, y0, x1, y1 int, el sim.Element) {
-	dx, dy := abs(x1-x0), -abs(y1-y0)
-	sx, sy := 1, 1
-	if x0 > x1 {
-		sx = -1
-	}
-	if y0 > y1 {
-		sy = -1
-	}
-	err := dx + dy
-	for {
-		g.paintCircle(x0, y0, el)
-		if x0 == x1 && y0 == y1 {
-			return
-		}
-		e2 := 2 * err
-		if e2 >= dy {
-			err += dy
-			x0 += sx
-		}
-		if e2 <= dx {
-			err += dx
-			y0 += sy
-		}
-	}
-}
-
-func (g *Game) paintCircle(cx, cy int, el sim.Element) {
-	r := g.brush
-	for dy := -r; dy <= r; dy++ {
-		for dx := -r; dx <= r; dx++ {
-			if dx*dx+dy*dy > r*r {
-				continue
-			}
-			x, y := cx+dx, cy+dy
-			if x < 0 || x >= g.grid.W || y < 0 || y >= g.grid.H {
-				continue
-			}
-			g.grid.Set(x, y, el)
-		}
-	}
-}
-
-func clamp(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
-func abs(v int) int {
-	if v < 0 {
-		return -v
-	}
-	return v
 }

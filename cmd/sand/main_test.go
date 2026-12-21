@@ -69,6 +69,31 @@ func TestTickResizesAndDrawsOnce(t *testing.T) {
 	}
 }
 
+func TestTickDrawsBrushCursorOnHover(t *testing.T) {
+	ft := &fakeTerminal{w: 20, h: 8}
+	g := game.New(1, 1, 1)
+	r := render.New(1, 1)
+	var buf bytes.Buffer
+	if err := tick(&buf, ft, r, g); err != nil {
+		t.Fatalf("first tick: %v", err)
+	}
+	buf.Reset()
+	g.HandleEvent(term.Event{Type: term.EventMouseMove, X: 5, Y: 3})
+	if err := tick(&buf, ft, r, g); err != nil {
+		t.Fatalf("hover tick: %v", err)
+	}
+	if !strings.Contains(buf.String(), "\x1b[48;2;157;159;162m") {
+		t.Fatalf("expected tinted brush outline on hover, got %q", buf.String())
+	}
+	buf.Reset()
+	if err := tick(&buf, ft, r, g); err != nil {
+		t.Fatalf("idle tick: %v", err)
+	}
+	if buf.Len() != 0 {
+		t.Fatalf("expected no writes after hover settles, got %q", buf.String())
+	}
+}
+
 func TestTickReportsSizeError(t *testing.T) {
 	ft := &fakeTerminal{sizeErr: errors.New("no tty")}
 	g := game.New(4, 4, 1)

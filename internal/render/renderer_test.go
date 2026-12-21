@@ -18,10 +18,11 @@ func bgEscape(c rgb) string {
 
 func TestFirstFrameDrawsToolbarAndAllCells(t *testing.T) {
 	g := sim.NewGrid(4, 2, 1)
-	r := New(80, 3)
+	r := New(110, 3)
 	frame := string(r.Frame(g, testUI()))
 	for _, want := range []string{
-		"\x1b[2J", "\x1b[1;1H", "1 Sand", "space pause", "c clear", "q quit",
+		"\x1b[2J", "\x1b[1;1H", "1∴Sand", "8▽Acid", "brush 5 - +",
+		"space pause", "c clear", "q quit",
 		"\x1b[2;1H", "\x1b[3;1H", bgEscape(emptyColor),
 	} {
 		if !strings.Contains(frame, want) {
@@ -70,7 +71,7 @@ func TestChangedCellRedrawsOnlyThatCell(t *testing.T) {
 
 func TestToolbarChangeRedrawsOnlyToolbar(t *testing.T) {
 	g := sim.NewGrid(80, 4, 1)
-	r := New(80, 5)
+	r := New(120, 5)
 	ui := testUI()
 	running := string(r.Frame(g, ui))
 	if !strings.Contains(running, "q quit") || !strings.Contains(running, "c clear") {
@@ -104,7 +105,8 @@ func TestPaletteTextureIsDeterministic(t *testing.T) {
 	if cellColor(sim.Empty, 3, 4) != emptyColor {
 		t.Fatal("empty cells should use emptyColor")
 	}
-	for _, e := range []sim.Element{sim.Sand, sim.Water, sim.Wall} {
+	elements := []sim.Element{sim.Sand, sim.Water, sim.Wall, sim.Fire, sim.Gas, sim.Gunpowder, sim.Acid}
+	for _, e := range elements {
 		seen := map[rgb]bool{}
 		for y := 0; y < 16; y++ {
 			for x := 0; x < 16; x++ {

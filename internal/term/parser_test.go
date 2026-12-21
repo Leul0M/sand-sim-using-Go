@@ -1,6 +1,9 @@
 package term
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func feedOneByteAtATime(p *parser, data string) []Event {
 	var events []Event
@@ -41,6 +44,27 @@ func TestParseMouseDrag(t *testing.T) {
 	events := p.feed([]byte("\x1b[<32;13;6M"))
 	if len(events) != 1 || events[0].Type != EventMouseDrag || events[0].X != 12 || events[0].Y != 5 {
 		t.Fatalf("unexpected events: %+v", events)
+	}
+}
+
+func TestParseMouseHover(t *testing.T) {
+	p := &parser{}
+	events := p.feed([]byte("\x1b[<35;12;5M"))
+	if len(events) != 1 {
+		t.Fatalf("expected 1 hover event, got %+v", events)
+	}
+	ev := events[0]
+	if ev.Type != EventMouseMove || ev.X != 11 || ev.Y != 4 {
+		t.Fatalf("unexpected hover event: %+v", ev)
+	}
+	if events := p.feed([]byte("\x1b[<35;12;5m")); len(events) != 0 {
+		t.Fatalf("hover release should be ignored, got %+v", events)
+	}
+}
+
+func TestScreenSequencesEnableHoverTracking(t *testing.T) {
+	if !strings.Contains(enterScreen, "?1003h") || !strings.Contains(leaveScreen, "?1003l") {
+		t.Fatal("enter/leave screen must toggle any-event mouse tracking")
 	}
 }
 

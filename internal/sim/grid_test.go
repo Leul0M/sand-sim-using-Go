@@ -149,7 +149,7 @@ func TestSameSeedSameEvolution(t *testing.T) {
 	r := rand.New(rand.NewSource(7))
 	for y := 0; y < 20; y++ {
 		for x := 0; x < 30; x++ {
-			e := Element(r.Intn(4))
+			e := Element(r.Intn(8))
 			a.Set(x, y, e)
 			b.Set(x, y, e)
 		}

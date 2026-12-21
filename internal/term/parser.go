@@ -99,6 +99,7 @@ func parseMouse(body []byte, final byte) (Event, bool) {
 	if code&64 != 0 {
 		return Event{}, false
 	}
+	motion := code&32 != 0
 	var button Button
 	switch code & 3 {
 	case 0:
@@ -108,13 +109,16 @@ func parseMouse(body []byte, final byte) (Event, bool) {
 	case 2:
 		button = ButtonRight
 	default:
+		if motion && final == 'M' {
+			return Event{Type: EventMouseMove, X: col - 1, Y: row - 1}, true
+		}
 		return Event{}, false
 	}
 	typ := EventMouseDown
 	switch {
 	case final == 'm':
 		typ = EventMouseUp
-	case code&32 != 0:
+	case motion:
 		typ = EventMouseDrag
 	}
 	return Event{Type: typ, Button: button, X: col - 1, Y: row - 1}, true

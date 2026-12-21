@@ -85,10 +85,14 @@ func tick(out io.Writer, t term.Terminal, r *render.Renderer, g *game.Game) erro
 	}
 	r.Resize(w, h)
 	g.Step()
+	cx, cy, show := g.Cursor()
 	frame := r.Frame(g.Grid(), render.UIState{
 		Selected:    g.Selected(),
 		BrushRadius: g.BrushRadius(),
 		Paused:      g.Paused(),
+		CursorX:     cx,
+		CursorY:     cy,
+		ShowCursor:  show,
 	})
 	if len(frame) == 0 {
 		return nil

@@ -101,23 +101,22 @@ func (t *winTerminal) handleMouse(data [16]byte) {
 	y := int(int16(binary.LittleEndian.Uint16(data[2:4]))) - oy
 	left := state&fromLeftFirst != 0
 	right := state&fromRightmost != 0
-	if flags&(mouseMoved|mouseDoubleClick) != 0 {
-		if left {
-			t.emit(Event{Type: EventMouseDrag, Button: ButtonLeft, X: x, Y: y})
-		} else if right {
-			t.emit(Event{Type: EventMouseDrag, Button: ButtonRight, X: x, Y: y})
-		}
-	} else {
-		if left && !t.prevLeft {
-			t.emit(Event{Type: EventMouseDown, Button: ButtonLeft, X: x, Y: y})
-		} else if right && !t.prevRight {
-			t.emit(Event{Type: EventMouseDown, Button: ButtonRight, X: x, Y: y})
-		}
-		if !left && t.prevLeft {
-			t.emit(Event{Type: EventMouseUp, Button: ButtonLeft, X: x, Y: y})
-		} else if !right && t.prevRight {
-			t.emit(Event{Type: EventMouseUp, Button: ButtonRight, X: x, Y: y})
-		}
+	moved := flags&(mouseMoved|mouseDoubleClick) != 0
+	switch {
+	case left && !t.prevLeft:
+		t.emit(Event{Type: EventMouseDown, Button: ButtonLeft, X: x, Y: y})
+	case right && !t.prevRight:
+		t.emit(Event{Type: EventMouseDown, Button: ButtonRight, X: x, Y: y})
+	case !left && t.prevLeft:
+		t.emit(Event{Type: EventMouseUp, Button: ButtonLeft, X: x, Y: y})
+	case !right && t.prevRight:
+		t.emit(Event{Type: EventMouseUp, Button: ButtonRight, X: x, Y: y})
+	case moved && left:
+		t.emit(Event{Type: EventMouseDrag, Button: ButtonLeft, X: x, Y: y})
+	case moved && right:
+		t.emit(Event{Type: EventMouseDrag, Button: ButtonRight, X: x, Y: y})
+	case moved:
+		t.emit(Event{Type: EventMouseMove, X: x, Y: y})
 	}
 	t.prevLeft, t.prevRight = left, right
 }
